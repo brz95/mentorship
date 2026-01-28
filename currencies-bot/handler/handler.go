@@ -101,8 +101,29 @@ func HandleCurrencyConvert(ctx context.Context, b *bot.Bot, update *models.Updat
 }
 
 func StartHandler(ctx context.Context, b *bot.Bot, update *models.Update) {
+	currency, err := fxratesapi.GetCurrencyRates("RUB")
+	if err != nil {
+		b.SendMessage(ctx, &bot.SendMessageParams{
+			ChatID: update.Message.Chat.ID,
+			Text:   err.Error(),
+		})
+		return
+	}
+
+	m := map[string]float32{
+		"USD": 1 / currency.Rates.Usd,
+		"EUR": 1 / currency.Rates.Eur,
+		"TRY": 1 / currency.Rates.Try,
+		"AED": 1 / currency.Rates.Aed,
+	}
+
+	var messageToUser string
+	for k, v := range m {
+		messageToUser += fmt.Sprintf("1 %s: %.2f RUB\n", k, v)
+	}
+
 	b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: update.Message.Chat.ID,
-		Text:   "Привет! Я бот который отправит тебе курсы валют",
+		Text:   fmt.Sprintf("Привет! Я бот который отправит тебе курсы валют\n\n%s", messageToUser),
 	})
 }
